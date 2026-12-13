@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-deployment
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+
+  template:
+    metadata:
+      labels:
+        app: postgres
+    
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.2
+          ports:
+           - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: "tasks"
+            - name: POSTGRES_USER
+              value: "tasks"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_PASSWORD           
+            
+          volumeMounts:
+            - name: secrets-store
+              mountPath: "/mnt/secrets-store"
+              readOnly: true
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: todo-secrets
+            nodePublishSecretRef:
+              name: secrets-store-creds
