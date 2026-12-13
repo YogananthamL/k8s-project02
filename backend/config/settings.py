@@ -1,14 +1,20 @@
 import os
 from pathlib import Path
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "local-development-key-change-me")
+SECRET_KEY = os.getenv(
+    "DJANGO_SECRET_KEY",
+    "local-development-key-change-me"
+)
+
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
+
 ALLOWED_HOSTS = os.getenv(
-    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1"
+    "DJANGO_ALLOWED_HOSTS",
+    "localhost,127.0.0.1,20.244.40.6,todo.example.com"
 ).split(",")
+
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -17,11 +23,14 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "corsheaders",
     "tasks",
 ]
 
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -29,6 +38,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
 
 ROOT_URLCONF = "config.urls"
 
@@ -49,6 +59,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -60,10 +71,39 @@ DATABASES = {
     }
 }
 
+
+# CORS CONFIGURATION
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
+    "http://20.244.40.6",
+    "http://20.244.40.6:3000",
+    "http://todo.example.com",
+    "https://todo.example.com",
+]
+
+
+# CSRF CONFIGURATION
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://20.244.40.6",
+    "http://20.244.40.6:3000",
+    "http://todo.example.com",
+    "https://todo.example.com",
+]
+
+
 LANGUAGE_CODE = "en-us"
+
 TIME_ZONE = "UTC"
+
 USE_I18N = True
+
 USE_TZ = True
 
 STATIC_URL = "static/"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
