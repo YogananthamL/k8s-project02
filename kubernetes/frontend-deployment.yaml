@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: frontend:latest
+          image: ghcr.io/yogananthaml/k8s-project02-frontend:fa4cd82f4914b1de34513078f437f98f826f1992
           imagePullPolicy: Never
           ports:
             - containerPort: 3000
