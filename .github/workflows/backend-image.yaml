@@ -1,0 +1,119 @@
+name: Build and publish backend image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-image.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Build and push Django image to GHCR
+        id: build
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-backend:${GITHUB_SHA}"
+
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io \
+            --username "$GITHUB_ACTOR" --password-stdin
+
+          docker build --tag "$image" ./backend
+          docker push "$image"
+
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+          printf 'Published image: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+
+  propose-deployment:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Check out the current main branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Update backend image and open a pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- backend/; then
+            echo "Backend source changed on main. Skipping this older build."
+            exit 0
+          fi
+
+          target='select(.kind == "Deployment" and .metadata.name == "backend-deployment")
+            | .spec.template.spec.containers[]?
+            | select(.name == "backend")'
+
+          matches=()
+          while IFS= read -r -d '' file; do
+            names=$(yq -r -N "$target | .name" "$file")
+            while IFS= read -r name; do
+              if [[ "$name" == "backend" ]]; then
+                matches+=("$file")
+              fi
+            done <<< "$names"
+          done < <(git ls-files -z -- 'kubernetes/*.yaml' 'kubernetes/*.yml')
+
+          if [[ "${#matches[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one backend container in backend-deployment; found ${#matches[@]}."
+            exit 1
+          fi
+
+          manifest="${matches[0]}"
+          yq -i "($target | .image) = strenv(NEW_IMAGE) |
+            ($target | .imagePullPolicy) = \"IfNotPresent\"" "$manifest"
+
+          if git diff --quiet -- "$manifest"; then
+            echo "The backend already uses this image and pull policy."
+            exit 0
+          fi
+
+          git diff --check -- "$manifest"
+
+          branch="automation/backend-image-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$manifest"
+          git commit -m "Deploy backend image ${GITHUB_SHA:0:7}"
+
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+
+          pr_url=$(gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$branch" \
+            --title "Deploy backend image ${GITHUB_SHA:0:7}" \
+            --body "Updates backend-deployment to \`$NEW_IMAGE\`. Merge to deploy through Argo CD.")
+
+          printf 'Deployment pull request: %s\n' "$pr_url" >> "$GITHUB_STEP_SUMMARY"
