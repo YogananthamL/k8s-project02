@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend-deployment
-
 spec:
   replicas: 2
   selector:
@@ -15,9 +14,9 @@ spec:
     spec:
       containers:
         - name: backend
-          image: backend:latest
-          imagePullPolicy: Never
-          ports: 
+          image: ghcr.io/yogananthaml/k8s-project02-backend:b80a9adccf2df795d8a05040e882b35dd2c9f13b
+          imagePullPolicy: IfNotPresent
+          ports:
             - containerPort: 8000
           env:
             - name: POSTGRES_DB
@@ -33,4 +32,3 @@ spec:
               value: "postgres-service"
             - name: POSTGRES_PORT
               value: "5432"
-
