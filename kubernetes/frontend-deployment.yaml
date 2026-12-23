@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend-deployment
-
 spec:
   replicas: 2
   selector:
@@ -12,11 +11,10 @@ spec:
     metadata:
       labels:
         app: frontend
-
     spec:
       containers:
         - name: frontend
-          image: ghcr.io/yogananthaml/k8s-project02-frontend:fa4cd82f4914b1de34513078f437f98f826f1992
+          image: ghcr.io/yogananthaml/k8s-project02-frontend:02d2dd32449f8a76a0e759c0118d25e323851e56
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
