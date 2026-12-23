@@ -191,6 +191,7 @@ export default function App() {
         <footer className="panel-footer">
           <span className="status-dot" />
           Your tasks are saved automatically
+          Test
         </footer>
       </section>
       <p className="page-footer">Small steps add up.</p>
