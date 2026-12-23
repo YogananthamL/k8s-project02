@@ -12,7 +12,7 @@ DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 
 ALLOWED_HOSTS = os.getenv(
     "DJANGO_ALLOWED_HOSTS",
-    "localhost,127.0.0.1,20.244.40.6,todo.example.com"
+    "localhost,127.0.0.1,20.193.131.136,todo.example.com"
 ).split(",")
 
 
@@ -79,8 +79,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:5173",
-    "http://20.244.40.6",
-    "http://20.244.40.6:3000",
+    "http://20.193.131.136",
+    "http://20.193.131.136:3000",
     "http://todo.example.com",
     "https://todo.example.com",
 ]
@@ -89,8 +89,8 @@ CORS_ALLOWED_ORIGINS = [
 # CSRF CONFIGURATION
 
 CSRF_TRUSTED_ORIGINS = [
-    "http://20.244.40.6",
-    "http://20.244.40.6:3000",
+    "http://20.193.131.136",
+    "http://20.193.131.136:3000",
     "http://todo.example.com",
     "https://todo.example.com",
 ]
